@@ -1,3 +1,4 @@
+
 ---
 name: flag-debt-manager
 description: Audits Flagsmith feature flags for potential stale-flag debt using the Flagsmith CLI and local source-code analysis. Use when investigating unused flags, reducing feature-flag debt, reviewing flag cleanup candidates, or preparing a safe cleanup plan.
@@ -114,15 +115,16 @@ A flag being disabled does not establish that it is obsolete.
 
 A flag having zero static matches does not establish that it is unused.
 
-### 6. Generate and explain the report
+### 6. Generate and explain the reports
 
-The report is written to:
+A single report command generates two Markdown artifacts:
 
 ```text
 reports/flag-debt-report.md
+reports/cleanup-proposal.md
 ```
 
-Explain:
+The audit report explains:
 
 - Which organisation and project were inspected.
 - Which source directory was scanned.
@@ -131,6 +133,8 @@ Explain:
 - Exact static reference locations when available.
 - Scanner limitations and uncertainty.
 - Recommended investigation steps.
+
+The cleanup proposal is a preliminary investigation document, not an approved cleanup plan. It includes flag identifiers, enabled states, classifications, evidence, reference locations, investigation recommendations, and pending human-review status.
 
 Clearly distinguish a live Flagsmith discovery from an offline sample report.
 
@@ -158,21 +162,29 @@ If evidence is incomplete, mark the candidate as unresolved.
 
 Do not manufacture certainty.
 
-### 8. Prepare a cleanup proposal
+### 8. Review the generated cleanup proposal
 
-Only after investigation, prepare a proposal containing:
+The report command automatically generates:
+
+```text
+reports/cleanup-proposal.md
+```
+
+This is a preliminary investigation proposal. It does not mean that investigation is complete or that cleanup is approved.
+
+For each flag, review:
 
 - Flag name and identifier.
-- Reason for investigation.
-- Supporting evidence.
+- Classification and supporting evidence.
 - Missing evidence and uncertainty.
-- Affected environments and repositories.
-- Proposed code changes.
-- Suggested tests.
-- Rollback considerations.
-- Human approval status.
+- Static reference locations.
+- Required runtime, repository, environment, and dependency checks.
+- Recommended follow-up investigation.
+- Human approval status, which remains pending.
 
-A proposal is not authorization to execute it.
+Complete the investigation before recommending any actual cleanup.
+
+A proposal is not authorization to execute changes. Never describe a flag as safe to delete based only on static scanning.
 
 ### 9. Require human approval for changes
 
@@ -225,6 +237,8 @@ The bundled scripts are located in `scripts/`.
 
 ## Definition of success
 
-A successful FlagPilot audit produces an evidence-based report and, when requested, a human-reviewed cleanup proposal.
+A successful FlagPilot audit produces an evidence-based report and a preliminary cleanup investigation proposal.
+
+The proposal requires human investigation and approval before any cleanup action.
 
 It does not equate missing source references with unused flags, and it does not make destructive changes automatically.

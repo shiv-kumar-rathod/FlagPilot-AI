@@ -1,9 +1,9 @@
 
-# FlagPilot AI ðŸš©
+# FlagPilot AI
 
-### Your AI-powered feature flag debt manager for Flagsmith
+### AI-powered feature flag debt manager for Flagsmith
 
-**Track 4 â€” Flagsmith Agent Skills | Toggle Wars Hackathon**
+**Track 4 - Flagsmith Agent Skills | Toggle Wars Hackathon**
 
 FlagPilot AI helps developers discover, investigate, and manage potential feature-flag debt through a safety-first Agent Skill powered by the Flagsmith CLI.
 
@@ -35,8 +35,9 @@ FlagPilot AI provides an AI-agent workflow for investigating feature-flag debt i
 - **Source-code analysis:** Scan selected JavaScript source directories for static flag-name matches.
 - **Evidence classification:** Distinguish static matches, review candidates, and insufficient evidence.
 - **Reference locations:** Report matching files and line numbers.
-- **Safety-first reporting:** Generate a Markdown report with evidence, limitations, and investigation recommendations.
-- **Human-controlled cleanup:** Require human review and approval before any configuration-changing operation.
+- **Audit reporting:** Generate a Markdown report with evidence, limitations, and investigation recommendations.
+- **Cleanup investigation proposal:** Generate a separate preliminary proposal for human review.
+- **Human-controlled cleanup:** Require human investigation and approval before any configuration-changing operation.
 
 ## How it works
 
@@ -59,13 +60,13 @@ Evidence classification
 Markdown debt report
      |
      v
-Human investigation
+Cleanup investigation proposal
      |
      v
-Approved cleanup proposal
+Human review and approval
 ```
 
-The current implementation performs discovery, scanning, classification, and reporting. Automated archiving and deletion are intentionally not implemented.
+The current implementation performs discovery, scanning, classification, and report generation. Automated archiving and deletion are intentionally not implemented.
 
 ## Technology stack
 
@@ -82,35 +83,37 @@ The current implementation performs discovery, scanning, classification, and rep
 
 ```text
 FlagPilot-AI/
-â”œâ”€â”€ docs/
-â”‚   â”œâ”€â”€ ARCHITECTURE.md
-â”‚   â””â”€â”€ TESTING.md
-â”œâ”€â”€ sample-app/
-â”‚   â”œâ”€â”€ feature-flags.json
-â”‚   â””â”€â”€ src/
-â”œâ”€â”€ skills/
-â”‚   â””â”€â”€ flag-debt-manager/
-â”‚       â”œâ”€â”€ SKILL.md
-â”‚       â”œâ”€â”€ assets/
-â”‚       â”‚   â””â”€â”€ report-template.md
-â”‚       â”œâ”€â”€ references/
-â”‚       â”‚   â”œâ”€â”€ flagsmith-cli.md
-â”‚       â”‚   â””â”€â”€ safety-policy.md
-â”‚       â””â”€â”€ scripts/
-â”‚           â”œâ”€â”€ classify-risks.js
-â”‚           â”œâ”€â”€ discover-flags.js
-â”‚           â”œâ”€â”€ generate-report.js
-â”‚           â””â”€â”€ scan-references.js
-â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ fixtures/
-â”‚   â”œâ”€â”€ classifier.test.js
-â”‚   â”œâ”€â”€ discovery.test.js
-â”‚   â”œâ”€â”€ report.test.js
-â”‚   â””â”€â”€ scanner.test.js
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ .gitignore
-â”œâ”€â”€ package.json
-â””â”€â”€ README.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── TESTING.md
+├── sample-app/
+│   ├── feature-flags.json
+│   └── src/
+├── skills/
+│   └── flag-debt-manager/
+│       ├── SKILL.md
+│       ├── assets/
+│       │   └── report-template.md
+│       ├── references/
+│       │   ├── flagsmith-cli.md
+│       │   └── safety-policy.md
+│       └── scripts/
+│           ├── classify-risks.js
+│           ├── discover-flags.js
+│           ├── generate-cleanup-proposal.js
+│           ├── generate-report.js
+│           └── scan-references.js
+├── tests/
+│   ├── fixtures/
+│   ├── classifier.test.js
+│   ├── cleanup-proposal.test.js
+│   ├── discovery.test.js
+│   ├── report.test.js
+│   └── scanner.test.js
+├── .env.example
+├── .gitignore
+├── package.json
+└── README.md
 ```
 
 ## Installation
@@ -159,7 +162,7 @@ Never paste access tokens or API keys into source files or commit credentials.
 npm test
 ```
 
-### 2. Generate an offline demonstration report
+### 2. Generate an offline demonstration
 
 ```bash
 npm run report:offline
@@ -175,7 +178,7 @@ npm run scan -- --organisation "<organisation>" --project "<project>"
 
 This requires an explicitly supplied organisation and project. No default scope is assumed.
 
-### 4. Generate a live feature-flag debt report
+### 4. Generate live reports
 
 Select the source directory of the application you want to audit:
 
@@ -191,13 +194,20 @@ npm run report -- --source ".\sample-app\src" --organisation "<organisation>" --
 
 Live mode requires an explicit source directory. It does not silently scan the bundled sample application.
 
-### 5. Read the report
+### 5. Read the generated artifacts
 
-The report is generated at:
+The report generator creates two Markdown files:
 
 ```text
 reports/flag-debt-report.md
+reports/cleanup-proposal.md
 ```
+
+**Flag debt report:** Summarizes discovered flags, static source references, evidence classifications, and investigation recommendations.
+
+**Cleanup investigation proposal:** Organizes the findings into proposed investigations, with human review pending for every flag.
+
+The proposal is not authorization to change, archive, or delete flags. It does not execute cleanup actions.
 
 ## CLI output efficiency
 
@@ -237,6 +247,7 @@ FlagPilot follows a human-in-the-loop approach.
 - Discovery and report generation are read-only.
 - No flags are automatically enabled or disabled.
 - No flags are automatically archived or deleted.
+- No flag is declared safe to delete based only on static scanning.
 - Production changes require explicit human approval.
 - Reports disclose their source directory and analysis limitations.
 - Credentials must never be committed or exposed.
@@ -272,7 +283,8 @@ The project includes tests for:
 - Flagsmith CLI discovery.
 - JavaScript source scanning.
 - Risk classification.
-- Report generation.
+- Audit report generation.
+- Cleanup proposal generation.
 - Live-mode source-directory validation.
 - Invalid and conflicting command-line arguments.
 - Safety and evidence wording.
@@ -297,11 +309,10 @@ The skill guides an AI coding agent through the Flagsmith feature-flag audit wor
 
 **SSTECH**
 
-Built for the WeMakeDevs Ã— Flagsmith Toggle Wars Hackathon.
+Built for the WeMakeDevs x Flagsmith Toggle Wars Hackathon.
 
 ## Project status
 
-The current implementation includes working CLI discovery, JavaScript scanning, risk classification, Markdown report generation, and automated tests.
+The current implementation includes working CLI discovery, JavaScript scanning, conservative risk classification, Markdown audit report generation, preliminary cleanup investigation proposal generation, and automated tests.
 
 Further development will focus on improving evidence quality, expanding language support, and preparing human-approved cleanup workflows.
-

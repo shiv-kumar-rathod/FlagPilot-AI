@@ -1,3 +1,4 @@
+
 "use strict";
 
 const test = require("node:test");
@@ -118,7 +119,9 @@ test("live mode rejects a nonexistent source directory", () => {
 });
 
 test("live mode requires explicit organisation and project", () => {
-  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "flagpilot-source-"));
+  const temporaryDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "flagpilot-source-")
+  );
 
   try {
     assert.throws(
@@ -141,8 +144,11 @@ test("live mode requires explicit organisation and project", () => {
   }
 });
 
-test("live report passes the exact scope to discovery and records it in metadata", () => {
-  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "flagpilot-source-"));
+test("live report passes the exact scope to discovery and records both artifacts", () => {
+  const temporaryDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "flagpilot-source-")
+  );
+
   let receivedScope;
 
   try {
@@ -157,6 +163,7 @@ test("live report passes the exact scope to discovery and records it in metadata
     ], {
       discoverFlags: (scope) => {
         receivedScope = scope;
+
         return [
           {
             id: 1,
@@ -174,14 +181,59 @@ test("live report passes the exact scope to discovery and records it in metadata
       project: "Audit Project"
     });
 
-    const reportPath = path.join(process.cwd(), "reports", "flag-debt-report.md");
+    const reportPath = path.join(
+      process.cwd(),
+      "reports",
+      "flag-debt-report.md"
+    );
+
+    const proposalPath = path.join(
+      process.cwd(),
+      "reports",
+      "cleanup-proposal.md"
+    );
+
     const report = fs.readFileSync(reportPath, "utf8");
+    const proposal = fs.readFileSync(proposalPath, "utf8");
 
     assert.match(report, /\*\*Organisation:\*\* Audit Org/);
     assert.match(report, /\*\*Project:\*\* Audit Project/);
+
+    assert.match(proposal, /Audit Org/);
+    assert.match(proposal, /Audit Project/);
+    assert.match(proposal, /example_flag/);
+    assert.match(proposal, /Pending/);
+    assert.match(proposal, /No flag is declared safe to delete/);
   } finally {
     fs.rmSync(temporaryDirectory, { recursive: true, force: true });
   }
+});
+
+test("offline mode generates both audit report and cleanup proposal", () => {
+  main(["--offline"]);
+
+  const reportPath = path.join(
+    process.cwd(),
+    "reports",
+    "flag-debt-report.md"
+  );
+
+  const proposalPath = path.join(
+    process.cwd(),
+    "reports",
+    "cleanup-proposal.md"
+  );
+
+  assert.equal(fs.existsSync(reportPath), true);
+  assert.equal(fs.existsSync(proposalPath), true);
+
+  const report = fs.readFileSync(reportPath, "utf8");
+  const proposal = fs.readFileSync(proposalPath, "utf8");
+
+  assert.match(report, /Local sample fixture/);
+  assert.match(proposal, /Sample organisation/);
+  assert.match(proposal, /Pending/);
+  assert.match(proposal, /does not execute cleanup actions/);
 });
 
 test("offline mode rejects the source argument", () => {

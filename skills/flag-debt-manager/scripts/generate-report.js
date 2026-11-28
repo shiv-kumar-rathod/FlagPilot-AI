@@ -1,3 +1,4 @@
+
 "use strict";
 
 const fs = require("node:fs");
@@ -6,6 +7,9 @@ const path = require("node:path");
 const { scanReferences } = require("./scan-references");
 const { classifyFlags } = require("./classify-risks");
 const { discoverFlags } = require("./discover-flags");
+const {
+  generateCleanupProposal
+} = require("./generate-cleanup-proposal");
 
 function generateMarkdownReport(results, generatedAt = new Date(), metadata = {}) {
   if (!Array.isArray(results)) {
@@ -150,13 +154,19 @@ function main(args = process.argv.slice(2), dependencies = {}) {
       }
 
       if (arg === "--source") {
-        if (sourceArgument !== null) throw new Error("--source was supplied more than once.");
+        if (sourceArgument !== null) {
+          throw new Error("--source was supplied more than once.");
+        }
         sourceArgument = value;
       } else if (arg === "--organisation") {
-        if (organisation !== null) throw new Error("--organisation was supplied more than once.");
+        if (organisation !== null) {
+          throw new Error("--organisation was supplied more than once.");
+        }
         organisation = value;
       } else {
-        if (project !== null) throw new Error("--project was supplied more than once.");
+        if (project !== null) {
+          throw new Error("--project was supplied more than once.");
+        }
         project = value;
       }
 
@@ -184,7 +194,10 @@ function main(args = process.argv.slice(2), dependencies = {}) {
     );
   }
 
-  if (!offline && (!organisation || !organisation.trim() || !project || !project.trim())) {
+  if (
+    !offline &&
+    (!organisation || !organisation.trim() || !project || !project.trim())
+  ) {
     throw new Error(
       'Live mode requires non-empty --organisation and --project values. Example: npm run report -- --source "C:\\path\\to\\your\\app" --organisation "Your Organisation" --project "Your Project"'
     );
@@ -196,8 +209,13 @@ function main(args = process.argv.slice(2), dependencies = {}) {
     ? sampleSourceDirectory
     : path.resolve(root, sourceArgument);
 
-  if (!fs.existsSync(sourceDirectory) || !fs.statSync(sourceDirectory).isDirectory()) {
-    throw new Error(`Source directory does not exist or is not a directory: ${sourceDirectory}`);
+  if (
+    !fs.existsSync(sourceDirectory) ||
+    !fs.statSync(sourceDirectory).isDirectory()
+  ) {
+    throw new Error(
+      `Source directory does not exist or is not a directory: ${sourceDirectory}`
+    );
   }
 
   const flags = offline
@@ -224,21 +242,37 @@ function main(args = process.argv.slice(2), dependencies = {}) {
     sourceDirectory: path.relative(root, sourceDirectory) || "."
   };
 
-  const report = generateMarkdownReport(classifications, new Date(), metadata);
+  const generatedAt = new Date();
+
+  const report = generateMarkdownReport(
+    classifications,
+    generatedAt,
+    metadata
+  );
+
+  const proposal = generateCleanupProposal(
+    classifications,
+    generatedAt,
+    metadata
+  );
 
   const outputDirectory = path.join(root, "reports");
   const outputPath = path.join(outputDirectory, "flag-debt-report.md");
+  const proposalPath = path.join(outputDirectory, "cleanup-proposal.md");
 
   fs.mkdirSync(outputDirectory, { recursive: true });
-  fs.writeFileSync(outputPath, report, "utf8");
 
-  console.log("FlagPilot AI report generated successfully.");
+  fs.writeFileSync(outputPath, report, "utf8");
+  fs.writeFileSync(proposalPath, proposal, "utf8");
+
+  console.log("FlagPilot AI reports generated successfully.");
   console.log(`Mode: ${offline ? "Offline sample" : "Live Flagsmith"}`);
   console.log(`Organisation: ${metadata.organisation}`);
   console.log(`Project: ${metadata.project}`);
   console.log(`Source directory: ${metadata.sourceDirectory}`);
   console.log(`Flags inspected: ${flags.length}`);
-  console.log(`Report: ${path.relative(root, outputPath)}`);
+  console.log(`Audit report: ${path.relative(root, outputPath)}`);
+  console.log(`Cleanup proposal: ${path.relative(root, proposalPath)}`);
 }
 
 if (require.main === module) {
