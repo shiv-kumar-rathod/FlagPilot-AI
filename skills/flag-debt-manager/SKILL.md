@@ -42,18 +42,18 @@ Do not print credentials or SDK keys in reports.
 
 ### 3. Discover feature flags
 
-Use the existing read-only discovery workflow:
+Use the read-only discovery workflow with an explicitly selected organisation and project:
 
 ```powershell
-npm run scan
+npm run scan -- --organisation "<organisation>" --project "<project>"
 ```
 
-This invokes the Flagsmith feature-list operation through the bundled discovery script.
+Both `--organisation` and `--project` are required. The discovery script does not select a default organisation or project. Confirm the intended scope before running the command.
 
-The discovery implementation uses:
+This invokes the Flagsmith feature-list operation through the bundled discovery script:
 
 ```text
-flagsmith feature list --organisation <organisation> --project <project> --json
+flagsmith feature list --organisation <organisation> --project <project> --jq '[.[] | {id, name, type, default_value, enabled}]'
 ```
 
 Treat the returned flag list as the discovery snapshot, not proof of application usage.
@@ -64,13 +64,15 @@ If discovery fails, report the error and stop. Do not invent flag data or silent
 
 ### 4. Scan application source
 
-For a live audit, require the user to identify the source directory.
+For a live audit, require the user to identify the source directory, organisation, and project.
 
 Run:
 
 ```powershell
-npm run report -- --source "<application-source-directory>"
+npm run report -- --source "<application-source-directory>" --organisation "<organisation>" --project "<project>"
 ```
+
+The report command passes the same explicit organisation and project to discovery and records those values in the report metadata.
 
 The current scanner supports JavaScript `.js` files and recursively searches nested directories.
 
@@ -113,15 +115,16 @@ A flag being disabled does not establish that it is obsolete.
 
 A flag having zero static matches does not establish that it is unused.
 
-### 6. Generate and explain the report
+### 6. Generate and explain the reports
 
-The report is written to:
+A single report command generates two Markdown artifacts:
 
 ```text
 reports/flag-debt-report.md
+reports/cleanup-proposal.md
 ```
 
-Explain:
+The audit report explains:
 
 - Which organisation and project were inspected.
 - Which source directory was scanned.
@@ -131,7 +134,17 @@ Explain:
 - Scanner limitations and uncertainty.
 - Recommended investigation steps.
 
+The cleanup proposal is a preliminary investigation document, not an approved cleanup plan. It includes flag identifiers, enabled states, classifications, evidence, reference locations, investigation recommendations, and pending human-review status.
+
 Clearly distinguish a live Flagsmith discovery from an offline sample report.
+
+For an offline demonstration only, run:
+
+```powershell
+npm run report:offline
+```
+
+Offline mode uses the bundled sample fixture and sample source. It does not contact Flagsmith and must never be presented as a live audit.
 
 ### 7. Investigate before proposing cleanup
 
@@ -149,21 +162,29 @@ If evidence is incomplete, mark the candidate as unresolved.
 
 Do not manufacture certainty.
 
-### 8. Prepare a cleanup proposal
+### 8. Review the generated cleanup proposal
 
-Only after investigation, prepare a proposal containing:
+The report command automatically generates:
+
+```text
+reports/cleanup-proposal.md
+```
+
+This is a preliminary investigation proposal. It does not mean that investigation is complete or that cleanup is approved.
+
+For each flag, review:
 
 - Flag name and identifier.
-- Reason for investigation.
-- Supporting evidence.
+- Classification and supporting evidence.
 - Missing evidence and uncertainty.
-- Affected environments and repositories.
-- Proposed code changes.
-- Suggested tests.
-- Rollback considerations.
-- Human approval status.
+- Static reference locations.
+- Required runtime, repository, environment, and dependency checks.
+- Recommended follow-up investigation.
+- Human approval status, which remains pending.
 
-A proposal is not authorization to execute it.
+Complete the investigation before recommending any actual cleanup.
+
+A proposal is not authorization to execute changes. Never describe a flag as safe to delete based only on static scanning.
 
 ### 9. Require human approval for changes
 
@@ -187,6 +208,7 @@ If approval is not explicit, remain in read-only mode.
 These rules always apply:
 
 - Discovery and reporting are read-only.
+- Live discovery requires an explicit organisation and project.
 - Never expose credentials.
 - Never silently substitute sample data for live data.
 - Never interpret absence of static references as proof of non-use.
@@ -215,6 +237,8 @@ The bundled scripts are located in `scripts/`.
 
 ## Definition of success
 
-A successful FlagPilot audit produces an evidence-based report and, when requested, a human-reviewed cleanup proposal.
+A successful FlagPilot audit produces an evidence-based report and a preliminary cleanup investigation proposal.
+
+The proposal requires human investigation and approval before any cleanup action.
 
 It does not equate missing source references with unused flags, and it does not make destructive changes automatically.
